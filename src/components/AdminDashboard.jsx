@@ -72,6 +72,7 @@ const AdminDashboard = () => {
     "sem7",
     "sem8",
   ];
+  
   const COLORS = ["#facc15", "#c084fc"];
 
   useEffect(() => {
