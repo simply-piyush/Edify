@@ -48,126 +48,113 @@ export default function AuthStudents() {
     }
   };
 
-  // ✅ SIGN-UP FUNCTION
   const handleSignUp = async (e) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+  e.preventDefault();
+  setError("");
+  setLoading(true);
 
-    if (
-      !email ||
-      !password ||
-      !confirmPassword ||
-      !name ||
-      !mothers_name ||
-      !fathers_name ||
-      !address ||
-      !roll
-    ) {
-      setError("Please fill in all fields.");
-      setLoading(false);
-      return;
+  if (
+    !email ||
+    !password ||
+    !confirmPassword ||
+    !name ||
+    !mothers_name ||
+    !fathers_name ||
+    !address ||
+    !roll
+  ) {
+    setError("Please fill in all fields.");
+    setLoading(false);
+    return;
+  }
+
+  if (password.length < 6) {
+    setError("Password must be at least 6 characters long.");
+    setLoading(false);
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    setError("Passwords do not match!");
+    setLoading(false);
+    return;
+  }
+
+  const timestamp = new Date();
+
+  try {
+    // ----------------------------
+    // STEP 1: CREATE AUTH USER FIRST
+    // ----------------------------
+    const result = await signUp({ email, password }); // your signUp helper
+    if (!result || !result.success) {
+      // show auth error to the user immediately
+      throw new Error(result?.error?.message || "Authentication (sign-up) failed");
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long.");
-      setLoading(false);
-      return;
-    }
+    // Optional: if your signUp helper does NOT auto-sign-in the user,
+    // uncomment the next lines to sign in so subsequent supabase calls are authenticated.
+    // const signInResult = await signIn({ email, password });
+    // if (!signInResult || !signInResult.success) {
+    //   throw new Error(signInResult?.error?.message || "Sign-in after sign-up failed");
+    // }
 
-    if (password !== confirmPassword) {
-      setError("Passwords do not match!");
-      setLoading(false);
-      return;
-    }
+    // ----------------------------
+    // STEP 2: INSERT DB ROWS (authenticated)
+    // ----------------------------
+    const { error: userError } = await supabase.from("user_data").insert([
+      {
+        email,
+        name,
+        mothers_name,
+        fathers_name,
+        address,
+        roll,
+        role_is: "student",
+        institution_name,
+        stream,
+        created_at: timestamp,
+      },
+    ]);
+    if (userError) throw new Error(`user_data insert failed: ${userError.message}`);
 
-    const timestamp = new Date();
+    const { error: attendanceError } = await supabase.from("attendance").insert([
+      {
+        email,
+        name,
+        roll,
+        institution_name,
+        stream,
+        created_at: timestamp,
+      },
+    ]);
+    if (attendanceError) throw new Error(`attendance insert failed: ${attendanceError.message}`);
 
-    try {
-      // ✅ Step 1: Check if data already exists
-      const { data: existingUser } = await supabase
-        .from("user_data")
-        .select("email")
-        .eq("email", email)
-        .maybeSingle();
+    const { error: feeError } = await supabase.from("fee").insert([
+      {
+        email,
+        name,
+        roll,
+        institution_name,
+        stream,
+        created_at: timestamp,
+      },
+    ]);
+    if (feeError) throw new Error(`fee insert failed: ${feeError.message}`);
 
-      const { data: existingAttendance } = await supabase
-        .from("attendance")
-        .select("email")
-        .eq("email", email)
-        .maybeSingle();
+    // ----------------------------
+    // STEP 3: Success UI
+    // ----------------------------
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 4000);
+  } catch (err) {
+    console.error("❌ Sign-up / insert error:", err);
+    setError(err.message || "Sign-up failed. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
 
-      const { data: existingFee } = await supabase
-        .from("fee")
-        .select("email")
-        .eq("email", email)
-        .maybeSingle();
-
-      if (existingUser || existingAttendance || existingFee) {
-        throw new Error("Account with this email already exists in database.");
-      }
-
-      // ✅ Step 2: Insert into all 3 tables
-      const { error: userError } = await supabase.from("user_data").insert([
-        {
-          email,
-          name,
-          mothers_name,
-          fathers_name,
-          address,
-          roll,
-          role_is: "student",
-          institution_name,
-          stream,
-          created_at: timestamp,
-        },
-      ]);
-      if (userError)
-        throw new Error(`user_data insert failed: ${userError.message}`);
-
-      const { error: attendanceError } = await supabase
-        .from("attendance")
-        .insert([
-          {
-            email,
-            name,
-            roll,
-            institution_name,
-            stream,
-            created_at: timestamp,
-          },
-        ]);
-      if (attendanceError)
-        throw new Error(`attendance insert failed: ${attendanceError.message}`);
-
-      const { error: feeError } = await supabase.from("fee").insert([
-        {
-          email,
-          name,
-          roll,
-          institution_name,
-          stream,
-          created_at: timestamp,
-        },
-      ]);
-      if (feeError)
-        throw new Error(`fee insert failed: ${feeError.message}`);
-
-      // ✅ Step 3: Only sign up auth after successful inserts
-      const result = await signUp({ email, password });
-      if (!result.success)
-        throw new Error(result.error?.message || "Auth sign-up failed");
-
-      // ✅ Step 4: Success
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 4000);
-    } catch (err) {
-      console.error("❌ Sign-up failed:", err.message);
-      setError(err.message || "Sign-up failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen relative overflow-hidden">

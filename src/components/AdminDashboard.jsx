@@ -46,7 +46,6 @@ import {
 } from "@/components/ui/dialog";
 
 
-// 30 working days per semester
 const SEM_WORKING_DAYS = 30;
 
 const AdminDashboard = () => {
@@ -72,7 +71,7 @@ const AdminDashboard = () => {
     "sem7",
     "sem8",
   ];
-  
+
   const COLORS = ["#facc15", "#c084fc"];
 
   useEffect(() => {
@@ -91,7 +90,7 @@ const AdminDashboard = () => {
     fetchData();
   }, []);
 
-  // --- Average Attendance per Semester (30 days each) ---
+
   const avgAttendance = useMemo(() => {
     if (!attendance || attendance.length === 0) return [];
 
@@ -110,7 +109,7 @@ const AdminDashboard = () => {
     });
   }, [attendance, semesters]);
 
-  // --- Best/Worst Attendance Students for Selected Semester ---
+
   const rankedStudents = useMemo(() => {
     const list = attendance.map((s) => {
       const total = Number(s[selectedAttendanceSem]) || 0;
@@ -122,7 +121,7 @@ const AdminDashboard = () => {
       : list.sort((a, b) => a.avg - b.avg).slice(0, 5);
   }, [attendance, selectedAttendanceType, selectedAttendanceSem]);
 
-  // --- Fees Data for Selected Semester ---
+
   const semFeesData = useMemo(() => {
     const paid = fees.filter((s) => s[selectedFeesSem]).length;
     const notPaid = fees.filter((s) => !s[selectedFeesSem]).length;
@@ -136,7 +135,7 @@ const AdminDashboard = () => {
     return fees.filter((s) => !s[selectedFeesSem]).map((s) => s.name);
   }, [fees, selectedFeesSem]);
 
-  // --- Search Students ---
+
   const filteredStudents = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return students;
